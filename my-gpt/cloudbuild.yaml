@@ -1,0 +1,34 @@
+steps:
+  # Build the Docker image
+  - name: "gcr.io/cloud-builders/docker"
+    args:
+      - build
+      - -t
+      - northamerica-northeast2-docker.pkg.dev/hjd-dev-hub-ca/my-gpt/app:latest
+      - .
+
+  # Push to Artifact Registry
+  - name: "gcr.io/cloud-builders/docker"
+    args:
+      - push
+      - northamerica-northeast2-docker.pkg.dev/hjd-dev-hub-ca/my-gpt/app:latest
+
+  # Deploy to Cloud Run
+  - name: "gcr.io/google.com/cloudsdktool/cloud-sdk"
+    entrypoint: gcloud
+    args:
+      - run
+      - deploy
+      - my-gpt
+      - --image=northamerica-northeast2-docker.pkg.dev/hjd-dev-hub-ca/my-gpt/app:latest
+      - --region=northamerica-northeast2
+      - --platform=managed
+      - --allow-unauthenticated
+      - --set-secrets=GOOGLE_CLIENT_ID=my-gpt-google-client-id:latest,GOOGLE_CLIENT_SECRET=my-gpt-google-client-secret:latest,NEXTAUTH_SECRET=my-gpt-nextauth-secret:latest
+      - --set-env-vars=GCP_PROJECT_ID=hjd-dev-hub-ca,GCP_REGION=northamerica-northeast2,VERTEX_AI_MODEL=claude-sonnet-4-6,NEXTAUTH_URL=https://my-gpt-364633978668.northamerica-northeast2.run.app
+
+images:
+  - northamerica-northeast2-docker.pkg.dev/hjd-dev-hub-ca/my-gpt/app:latest
+
+options:
+  logging: CLOUD_LOGGING_ONLY
